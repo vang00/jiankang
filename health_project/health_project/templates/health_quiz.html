@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康知识小问答</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .quiz-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .difficulty-selector {
+            margin-bottom: 20px;
+        }
+        .difficulty-selector label {
+            margin-right: 10px;
+        }
+        .difficulty-selector select {
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .questions-container {
+            margin-top: 20px;
+        }
+        .question {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .question h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .options {
+            margin-top: 10px;
+        }
+        .option {
+            margin-bottom: 5px;
+        }
+        .option input {
+            margin-right: 5px;
+        }
+        .results-container {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .results-container h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .detailed-result {
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: white;
+        }
+        .correct {
+            color: green;
+        }
+        .incorrect {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>健康知识小问答</h1>
+        
+        <div class="difficulty-selector">
+            <label for="difficulty">选择难度：</label>
+            <select id="difficulty">
+                <option value="简单">简单</option>
+                <option value="中等" selected>中等</option>
+                <option value="困难">困难</option>
+            </select>
+            <button onclick="generateQuiz()">生成题目</button>
+        </div>
+        
+        <div class="questions-container" id="questions-container">
+            <!-- 题目将在这里显示 -->
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <button onclick="submitAnswers()" id="submit-btn" disabled>提交答案</button>
+        </div>
+        
+        <div class="results-container" id="results-container" style="display: none;">
+            <h3>答题结果</h3>
+            <div id="results-summary"></div>
+            <div id="detailed-results"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentQuestions = [];
+        
+        async function generateQuiz() {
+            const difficulty = document.getElementById('difficulty').value;
+            
+            try {
+                const response = await fetch('/generate_quiz', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({
+                        difficulty: difficulty
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('生成题目失败');
+                }
+                
+                const data = await response.json();
+                currentQuestions = data.questions;
+                
+                displayQuestions(currentQuestions);
+                document.getElementById('submit-btn').disabled = false;
+                document.getElementById('results-container').style.display = 'none';
+            } catch (error) {
+                alert('生成题目失败: ' + error.message);
+            }
+        }
+        
+        function displayQuestions(questions) {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            
+            questions.forEach(question => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question';
+                questionDiv.innerHTML = `
+                    <h3>问题 ${question.id}：${question.question}</h3>
+                    <div class="options">
+                        ${question.options.map((option, index) => `
+                            <div class="option">
+                                <input type="radio" name="question-${question.id}" value="${index}" id="q${question.id}-option${index}">
+                                <label for="q${question.id}-option${index}">${option}</label>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(questionDiv);
+            });
+        }
+        
+        async function submitAnswers() {
+            const answers = [];
+            
+            currentQuestions.forEach(question => {
+                const selectedOption = document.querySelector(`input[name="question-${question.id}"]:checked`);
+                if (selectedOption) {
+                    answers.push({
+                        question_id: question.id,
+                        selected_answer: parseInt(selectedOption.value)
+                    });
+                }
+            });
+            
+            if (answers.length !== currentQuestions.length) {
+                alert('请回答所有问题');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/check_answers', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({
+                        answers: JSON.stringify(answers)
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('检查答案失败');
+                }
+                
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                alert('检查答案失败: ' + error.message);
+            }
+        }
+        
+        function displayResults(results) {
+            const summaryDiv = document.getElementById('results-summary');
+            const detailedDiv = document.getElementById('detailed-results');
+            const resultsContainer = document.getElementById('results-container');
+            
+            summaryDiv.innerHTML = `
+                <p>得分：${results.score}分</p>
+                <p>总题数：${results.total_questions}</p>
+                <p>正确：${results.correct_count}题</p>
+                <p>错误：${results.wrong_count}题</p>
+            `;
+            
+            detailedDiv.innerHTML = '';
+            results.detailed_results.forEach(result => {
+                const question = currentQuestions.find(q => q.id === result.question_id);
+                const resultDiv = document.createElement('div');
+                resultDiv.className = 'detailed-result';
+                resultDiv.innerHTML = `
+                    <h4>问题 ${result.question_id}</h4>
+                    <p>${question.question}</p>
+                    <p>你的答案：${question.options[result.selected_answer]}</p>
+                    <p class="${result.is_correct ? 'correct' : 'incorrect'}">
+                        ${result.is_correct ? '正确' : '错误'} - 正确答案：${question.options[result.correct_answer]}
+                    </p>
+                `;
+                detailedDiv.appendChild(resultDiv);
+            });
+            
+            resultsContainer.style.display = 'block';
+        }
+        
+        // 初始化页面时生成中等难度的题目
+        window.onload = function() {
+            generateQuiz();
+        };
+    </script>
+</body>
+</html>

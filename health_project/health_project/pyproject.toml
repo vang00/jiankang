@@ -1,0 +1,35 @@
+[project]
+name = "health_project"
+version = "0.1.0"
+description = "本项目用于教学，不可商用"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "aiofiles>=24.1.0",
+    "fastapi>=0.116.1",
+    "fastapi-cdn-host>=0.9.2",
+    "jinja2>=3.1.6",
+    "langchain>=0.3.27",
+    "langchain-community>=0.3.27",
+    "langchain-openai>=0.3.30",
+    "pypdf",
+    "python-multipart>=0.0.20",
+    "sse-starlette>=3.0.2",
+    "uvicorn>=0.35.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["health_project", "health_project.func", "health_project.route", "health_project.route.util"]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+namespaces = false
+include = ["health_project*"]
+
+[tool.setuptools.package-data]
+health_project = ["static/**/*", "templates/**/*"]

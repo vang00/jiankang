@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康报告分析</title>
+    <!-- 引入本地Tailwind CSS -->
+    <script src="/static/js/tailwind.js"></script>
+    <!-- 引入自定义Tailwind配置 -->
+    <script src="/static/js/tailwind.config.js"></script>
+    <script>
+        // 应用自定义配置
+        tailwind.config = {
+            ...window.tailwind.config
+        }
+    </script>
+    <!-- 引入marked.js -->
+    <script src="/static/js/marked.min.js"></script>
+    <style>
+        .navbar-scrolled {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="font-inter bg-neutral text-dark min-h-screen">
+    <!-- 导航栏 -->
+    <nav id="navbar" class="fixed w-full z-50 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-white font-bold text-xl bg-primary px-3 py-1 rounded-md">健康管家</a>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="/" class="text-white hover:text-secondary transition-colors duration-200">首页</a>
+                    <a href="/health_analyse" class="text-white hover:text-secondary transition-colors duration-200 border-b-2 border-white">健康分析</a>
+                    <a href="/health_plan" class="text-white hover:text-secondary transition-colors duration-200">健康计划</a>
+                    <a href="/health_quiz" class="text-white hover:text-secondary transition-colors duration-200">健康问答</a>
+                    <a href="/chat" class="text-white hover:text-secondary transition-colors duration-200">智能对话</a>
+                </div>
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-button" class="text-white">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="md:hidden hidden bg-primary">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="/" class="text-white block px-3 py-2 rounded-md">首页</a>
+                <a href="/health_analyse" class="text-white block px-3 py-2 rounded-md border-l-4 border-white">健康分析</a>
+                <a href="/health_plan" class="text-white block px-3 py-2 rounded-md">健康计划</a>
+                <a href="/health_quiz" class="text-white block px-3 py-2 rounded-md">健康问答</a>
+                <a href="/chat" class="text-white block px-3 py-2 rounded-md">智能对话</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="pt-16 min-h-screen bg-neutral">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <!-- 标题区 -->
+            <div class="text-center mb-12">
+                <h1 class="text-3xl md:text-4xl font-bold text-dark mb-4">健康报告分析</h1>
+                <p class="text-lg text-gray-600">上传体检报告或输入描述，获取AI分析建议</p>
+            </div>
+
+            <!-- 表单区 -->
+            <div class="bg-white p-8 rounded-xl shadow-md mb-8">
+                <form id="analysisForm" class="space-y-6">
+                    <!-- 健康状况描述 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            健康状况描述 <span class="text-gray-500">(可选)</span>
+                        </label>
+                        <textarea 
+                            id="healthDescription"
+                            name="user_input"
+                            rows="4"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition duration-200 resize-none"
+                            placeholder="请输入您的健康状况描述，如症状、不适感、既往病史等..."></textarea>
+                    </div>
+
+                    <!-- 体检报告上传 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            体检报告上传 <span class="text-gray-500">(可选)</span>
+                        </label>
+                        <div id="dropZone" 
+                             class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-primary transition duration-200 bg-gray-50">
+                            <div class="flex flex-col items-center justify-center">
+                                <svg class="w-12 h-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                </svg>
+                                <p class="text-gray-600 mb-2">拖拽文件到此处或点击选择文件</p>
+                                <p class="text-sm text-gray-500">支持格式：PDF, PNG, JPG (最大10MB)</p>
+                                <input type="file" id="fileInput" name="file" class="hidden" accept=".pdf,.png,.jpg,.jpeg">
+                            </div>
+                        </div>
+                        <div id="fileName" class="mt-2 text-sm text-gray-500 hidden"></div>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <div class="text-center">
+                        <button 
+                            type="submit"
+                            id="submitBtn"
+                            class="bg-primary hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center">
+                            <svg id="submitSpinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            开始分析
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 结果区 -->
+            <div id="resultSection" class="bg-white p-8 rounded-xl shadow-md hidden">
+                <!-- 分析状态 -->
+                <div class="flex items-center mb-6">
+                    <div id="statusIcon" class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                        <svg id="processingIcon" class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <svg id="successIcon" class="h-5 w-5 text-green-600 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        <svg id="errorIcon" class="h-5 w-5 text-red-600 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </div>
+                    <span id="statusText" class="text-lg font-medium text-gray-700">分析中...</span>
+                </div>
+
+                <!-- 结果渲染区 -->
+                <div id="resultContent" class="prose max-w-none border border-gray-200 rounded-lg p-6 min-h-[200px]"></div>
+
+                <!-- 重新分析按钮 -->
+                <div class="text-center mt-8">
+                    <button 
+                        id="reanalyzeBtn"
+                        class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-full transition duration-300">
+                        重新分析
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 移动端菜单切换
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        mobileMenuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // 导航栏滚动效果
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 10) {
+                navbar.classList.add('navbar-scrolled');
+            } else {
+                navbar.classList.remove('navbar-scrolled');
+            }
+        });
+
+        // 文件拖放功能
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+
+        // 点击选择文件
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // 文件输入变化
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                const file = this.files[0];
+                validateAndDisplayFile(file);
+            }
+        });
+
+        // 拖放事件
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            dropZone.classList.add('border-primary', 'bg-blue-50');
+        }
+
+        function unhighlight() {
+            dropZone.classList.remove('border-primary', 'bg-blue-50');
+        }
+
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                const file = files[0];
+                validateAndDisplayFile(file);
+            }
+        }
+
+        function validateAndDisplayFile(file) {
+            // 验证文件类型
+            const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+            if (!validTypes.includes(file.type)) {
+                alert('不支持的文件类型，仅支持PDF/PNG/JPG');
+                return;
+            }
+
+            // 显示文件名
+            fileName.textContent = file.name;
+            fileName.classList.remove('hidden');
+        }
+
+        // SSE Client 类
+        class SSEClient {
+            constructor(url) {
+                this.url = url;
+                this.eventSource = null;
+                this.onmessage = null;
+                this.onerror = null;
+                this.onopen = null;
+            }
+
+            connect() {
+                this.eventSource = new EventSource(this.url);
+
+                this.eventSource.onmessage = (event) => {
+                    if (this.onmessage) {
+                        this.onmessage(event);
+                    }
+                };
+
+                this.eventSource.onerror = (event) => {
+                    if (this.onerror) {
+                        this.onerror(event);
+                    }
+                    this.disconnect();
+                };
+
+                this.eventSource.onopen = (event) => {
+                    if (this.onopen) {
+                        this.onopen(event);
+                    }
+                };
+            }
+
+            disconnect() {
+                if (this.eventSource) {
+                    this.eventSource.close();
+                    this.eventSource = null;
+                }
+            }
+        }
+
+        // 表单提交处理
+        const analysisForm = document.getElementById('analysisForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitSpinner = document.getElementById('submitSpinner');
+        const resultSection = document.getElementById('resultSection');
+        const resultContent = document.getElementById('resultContent');
+        const statusText = document.getElementById('statusText');
+        const processingIcon = document.getElementById('processingIcon');
+        const successIcon = document.getElementById('successIcon');
+        const errorIcon = document.getElementById('errorIcon');
+        const reanalyzeBtn = document.getElementById('reanalyzeBtn');
+
+        analysisForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    // 获取表单数据
+    const healthDescription = document.getElementById('healthDescription').value;
+    const file = fileInput.files[0];
+
+    // 验证：文本和文件至少填一项
+    if (!healthDescription.trim() && !file) {
+        alert('请填写健康状况描述或上传体检报告');
+        return;
+    }
+
+    // 验证文件类型
+    if (file) {
+        const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+        if (!validTypes.includes(file.type)) {
+            alert('不支持的文件类型，仅支持PDF/PNG/JPG');
+            return;
+        }
+    }
+
+    // 显示处理中状态
+    submitBtn.disabled = true;
+    submitSpinner.classList.remove('hidden');
+    // 修改按钮内的文本内容，而不是试图访问不存在的span
+    const buttonText = submitBtn.lastChild;
+    if (buttonText && buttonText.nodeType === Node.TEXT_NODE) {
+        buttonText.textContent = '分析中...';
+    } else {
+        // 如果直接修改文本节点不成功，替换按钮文本
+        submitBtn.innerHTML = `
+            <svg id="submitSpinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            分析中...
+        `;
+    }
+
+    try {
+        // 创建FormData
+        const formData = new FormData();
+        formData.append('user_input', healthDescription);
+        if (file) {
+            formData.append('file', file);
+        }
+
+        // 直接使用已验证工作正常的 /analyze/report 端点
+        const response = await fetch('/analyze/report', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // 显示结果区
+        resultSection.classList.remove('hidden');
+        resultContent.innerHTML = '<div class="text-center py-8">开始分析...</div>';
+        statusText.textContent = '分析中...';
+        processingIcon.classList.remove('hidden');
+        successIcon.classList.add('hidden');
+        errorIcon.classList.add('hidden');
+
+        // 读取流式响应
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let markdownContent = '';
+
+        while (true) {
+            const { done, value } = await reader.read();
+            
+            if (done) {
+                break;
+            }
+            
+            const chunk = decoder.decode(value, { stream: true });
+            markdownContent += chunk;
+            
+            // 使用marked渲染
+            const renderedHtml = marked.parse(markdownContent, { 
+                sanitize: true, 
+                gfm: true,
+                breaks: true
+            });
+            resultContent.innerHTML = renderedHtml;
+            
+            // 滚动到底部
+            resultContent.scrollTop = resultContent.scrollHeight;
+        }
+        
+        // 分析完成
+        statusText.textContent = '分析完成';
+        processingIcon.classList.add('hidden');
+        successIcon.classList.remove('hidden');
+        
+        // 滚动到底部
+        resultContent.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    } catch (error) {
+        console.error('分析失败:', error);
+        statusText.textContent = '分析出错';
+        processingIcon.classList.add('hidden');
+        errorIcon.classList.remove('hidden');
+        resultContent.innerHTML = `<p class="text-red-600">分析失败: ${error.message}</p>`;
+    } finally {
+        // 恢复按钮状态
+        submitBtn.disabled = false;
+        submitSpinner.classList.add('hidden');
+        // 恢复按钮内的文本内容
+        const buttonText = submitBtn.lastChild;
+        if (buttonText && buttonText.nodeType === Node.TEXT_NODE) {
+            buttonText.textContent = '开始分析';
+        } else {
+            // 如果直接修改文本节点不成功，恢复按钮文本
+            submitBtn.innerHTML = `
+                <svg id="submitSpinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                开始分析
+            `;
+        }
+    }
+});
+
+        // 重新分析按钮
+        reanalyzeBtn.addEventListener('click', function() {
+            // 清空表单
+            document.getElementById('healthDescription').value = '';
+            fileInput.value = '';
+            fileName.classList.add('hidden');
+            
+            // 隐藏结果区
+            resultSection.classList.add('hidden');
+            
+            // 重置状态
+            statusText.textContent = '分析中...';
+            processingIcon.classList.remove('hidden');
+            successIcon.classList.add('hidden');
+            errorIcon.classList.add('hidden');
+            resultContent.innerHTML = '';
+        });
+    </script>
+</body>
+</html>

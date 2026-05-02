@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康计划生成 - AI健康项目</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #34495e;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .btn {
+            background: #3498db;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+        .btn:hover {
+            background: #2980b9;
+        }
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .result-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+        }
+        #plan-result {
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #3498db;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .status.processing {
+            background: #feefd0;
+            color: #d3a423;
+        }
+        .status.completed {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>智能健康计划生成</h1>
+        <p style="text-align: center; color: #7f8c8d;">
+            根据您的身体数据和健康目标，生成个性化的健康计划
+        </p>
+        
+        <form id="plan-form" method="POST">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="age">年龄:</label>
+                    <input type="number" id="age" name="age" min="0" max="150" required>
+                </div>
+                <div class="form-group">
+                    <label for="gender">性别:</label>
+                    <select id="gender" name="gender" required>
+                        <option value="">请选择</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="height">身高 (cm):</label>
+                    <input type="number" id="height" name="height" min="50" max="250" required>
+                </div>
+                <div class="form-group">
+                    <label for="weight">体重 (kg):</label>
+                    <input type="number" id="weight" name="weight" min="10" max="500" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="activity_level">活动水平:</label>
+                <select id="activity_level" name="activity_level" required>
+                    <option value="">请选择</option>
+                    <option value=" sedentary">久坐不动</option>
+                    <option value="lightly active">轻度活跃</option>
+                    <option value="moderately active">中度活跃</option>
+                    <option value="very active">高度活跃</option>
+                    <option value="extra active">极度活跃</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="chronic_disease">慢性疾病 (可选):</label>
+                <input type="text" id="chronic_disease" name="chronic_disease" placeholder="如：高血压、糖尿病等">
+            </div>
+            
+            <div class="form-group">
+                <label for="health_goal">健康目标:</label>
+                <select id="health_goal" name="health_goal" required>
+                    <option value="">请选择</option>
+                    <option value="lose weight">减肥</option>
+                    <option value="gain muscle">增肌</option>
+                    <option value="maintain weight">维持体重</option>
+                    <option value="improve fitness">提高体能</option>
+                    <option value="improve health">改善健康</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="allergies">过敏史 (可选):</label>
+                <input type="text" id="allergies" name="allergies" placeholder="如：海鲜、坚果等">
+            </div>
+            
+            <div class="form-group">
+                <label for="calories">目标卡路里 (可选):</label>
+                <input type="number" id="calories" name="calories" min="1000" max="5000" placeholder="每日卡路里目标">
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="exercise_location">运动地点偏好 (可选):</label>
+                    <select id="exercise_location" name="exercise_location">
+                        <option value="">请选择</option>
+                        <option value="home">家中</option>
+                        <option value="gym">健身房</option>
+                        <option value="outdoor">户外</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="exercise_frequency">每周运动频率 (可选):</label>
+                    <select id="exercise_frequency" name="exercise_frequency">
+                        <option value="">请选择</option>
+                        <option value="1-2 times">1-2次</option>
+                        <option value="3-4 times">3-4次</option>
+                        <option value="5-6 times">5-6次</option>
+                        <option value="daily">每天</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="fitness_level">体能水平 (可选):</label>
+                    <select id="fitness_level" name="fitness_level">
+                        <option value="">请选择</option>
+                        <option value="beginner">初学者</option>
+                        <option value="intermediate">中级</option>
+                        <option value="advanced">高级</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="plan_type">计划类型:</label>
+                    <select id="plan_type" name="plan_type" required>
+                        <option value="">请选择</option>
+                        <option value="daily">每日计划</option>
+                        <option value="weekly">每周计划</option>
+                        <option value="monthly">月度计划</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="start_date">计划开始日期 (可选):</label>
+                <input type="text" id="start_date" name="start_date" placeholder="如：2026-04-24">
+            </div>
+            
+            <button type="submit" id="submit-btn" class="btn">生成健康计划</button>
+        </form>
+        
+        <div id="progress-section" style="display: none;">
+            <h3>生成进度</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div id="status" class="status"></div>
+        </div>
+        
+        <div id="result-section" class="result-container" style="display: none;">
+            <h3>健康计划结果</h3>
+            <div id="plan-result"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('plan-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = document.getElementById('submit-btn');
+            const progressSection = document.getElementById('progress-section');
+            const resultSection = document.getElementById('result-section');
+            const planResult = document.getElementById('plan-result');
+            const statusDiv = document.getElementById('status');
+            const progressFill = document.getElementById('progress-fill');
+            
+            // 禁用提交按钮
+            submitBtn.disabled = true;
+            submitBtn.textContent = '正在生成健康计划...';
+            
+            try {
+                // 显示进度区域
+                progressSection.style.display = 'block';
+                resultSection.style.display = 'block';
+                planResult.textContent = '';
+                statusDiv.textContent = '正在生成健康计划...';
+                statusDiv.className = 'status processing';
+                progressFill.style.width = '10%';
+                
+                // 使用直接端点
+                const response = await fetch('/plan/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                // 读取流式响应
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let planContent = '';
+                
+                // 更新进度
+                progressFill.style.width = '50%';
+                statusDiv.textContent = '正在生成详细计划...';
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) {
+                        break;
+                    }
+                    
+                    const chunk = decoder.decode(value, { stream: true });
+                    planContent += chunk;
+                    
+                    // 更新显示
+                    planResult.textContent = planContent;
+                    
+                    // 滚动到底部
+                    planResult.scrollTop = planResult.scrollHeight;
+                }
+                
+                // 完成
+                progressFill.style.width = '100%';
+                statusDiv.textContent = '健康计划生成完成！';
+                statusDiv.className = 'status completed';
+                
+            } catch (error) {
+                console.error('Error:', error);
+                statusDiv.textContent = '生成失败: ' + error.message;
+                statusDiv.className = 'status error';
+                progressFill.style.width = '100%';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '生成健康计划';
+            }
+        });
+    </script>
+</body>
+</html>

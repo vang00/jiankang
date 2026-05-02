@@ -1,0 +1,15 @@
+# 确保内层health_project的顶层Python文件被包含
+include health_project/__init__.py
+include health_project/__main__.py
+include health_project/config.py
+
+# 保留静态文件和模板的包含（与package_data形成双重保障）
+recursive-include health_project/static *
+recursive-include health_project/templates *
+
+# 排除不需要的文件
+prune dist/
+prune build/
+prune uploads/
+prune **/__pycache__/
+prune *.egg-info/
